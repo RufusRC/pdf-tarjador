@@ -16,6 +16,10 @@ from tarja_script import processar_pasta
 
 app = FastAPI()
 
+@app.get("/")
+def home():
+    return FileResponse("static/index.html")
+
 # Pastas
 UPLOAD = "uploads"
 OUTPUT = "outputs"
