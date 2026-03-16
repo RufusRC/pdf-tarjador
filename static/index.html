@@ -1,0 +1,357 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+
+<head>
+<meta charset="UTF-8">
+<title>Tarjador de PDFs</title>
+
+<style>
+
+body{
+font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-serif;
+background:#f5f7fb;
+margin:0;
+height:100vh;
+display:flex;
+align-items:center;
+justify-content:center;
+}
+
+.container{
+background:white;
+padding:22px 26px;
+border-radius:10px;
+width:860px;
+max-width:95%;
+box-shadow:0 8px 30px rgba(0,0,0,0.08);
+}
+
+h1{
+text-align:center;
+font-size:22px;
+margin:0 0 14px 0;
+font-weight:600;
+}
+
+.dropzone{
+border:2px dashed #d6dbe6;
+padding:12px;
+text-align:center;
+border-radius:8px;
+cursor:pointer;
+font-size:13px;
+background:#fafbff;
+transition:0.15s;
+}
+
+.dropzone:hover{
+border-color:#1a73e8;
+background:#f3f7ff;
+}
+
+.options{
+display:grid;
+grid-template-columns:1fr 1fr;
+gap:10px;
+margin-top:10px;
+}
+
+.group{
+border:1px solid #e3e6ef;
+border-radius:8px;
+padding:10px 12px;
+background:white;
+}
+
+.group-title{
+font-size:13px;
+font-weight:600;
+margin-bottom:6px;
+color:#333;
+}
+
+.group label{
+display:flex;
+align-items:center;
+gap:6px;
+font-size:13px;
+margin-bottom:3px;
+cursor:pointer;
+color:#444;
+}
+
+.group input{
+margin:0;
+}
+
+.controls{
+margin-top:12px;
+display:flex;
+flex-wrap:wrap;
+gap:8px;
+justify-content:center;
+}
+
+button{
+background:#1a73e8;
+color:white;
+border:none;
+padding:8px 14px;
+border-radius:6px;
+cursor:pointer;
+font-size:13px;
+font-weight:500;
+transition:0.15s;
+}
+
+button:hover{
+background:#1665cc;
+}
+
+button.secondary{
+background:#6b7280;
+}
+
+button.secondary:hover{
+background:#555;
+}
+
+.progress{
+height:5px;
+background:#e6e8ef;
+margin-top:12px;
+border-radius:4px;
+overflow:hidden;
+}
+
+.progress-bar{
+height:100%;
+width:0%;
+background:#1a73e8;
+transition:0.25s;
+}
+
+.status{
+margin-top:4px;
+font-size:11px;
+color:#666;
+text-align:center;
+}
+
+</style>
+
+</head>
+
+<body>
+
+<div class="container">
+
+<h1>Tarjador de PDFs</h1>
+
+<div class="dropzone" id="dropzone">
+Arraste PDFs aqui ou clique para selecionar
+<input type="file" id="files" multiple style="display:none">
+</div>
+
+<div id="fileinfo">Nenhum arquivo selecionado</div>
+
+<div class="options">
+
+<div class="group">
+<div class="group-title">Dados pessoais</div>
+<label><input type="checkbox" name="cpf"> CPF</label><br>
+<label><input type="checkbox" name="telefone"> Telefone</label><br>
+<label><input type="checkbox" name="email"> Email</label><br>
+<label><input type="checkbox" name="nome"> Nome</label>
+</div>
+
+<div class="group">
+<div class="group-title">Empresarial</div>
+<label><input type="checkbox" name="cnpj"> CNPJ</label><br>
+<label><input type="checkbox" name="empresa"> Empresa</label>
+</div>
+
+<div class="group">
+<div class="group-title">Localização</div>
+<label><input type="checkbox" name="endereco"> Endereço</label><br>
+<label><input type="checkbox" name="coord"> Coordenadas</label>
+</div>
+
+<div class="group">
+<div class="group-title">Financeiro</div>
+<label><input type="checkbox" name="valor"> Valores</label>
+</div>
+
+<div class="group">
+<div class="group-title">Veículos</div>
+<label><input type="checkbox" name="placa"> Placa / Chassi</label>
+</div>
+
+<div class="group">
+<div class="group-title">Outros</div>
+<label><input type="checkbox" name="codigo"> Protocolos / códigos</label><br>
+<label><input type="checkbox" name="documento"> Documentos</label><br>
+<label><input type="checkbox" name="imagem"> Imagens</label>
+</div>
+
+</div>
+
+<div class="controls">
+
+<button onclick="selecionarTudo()">Selecionar tudo</button>
+<button class="secondary" onclick="limparTudo()">Limpar tudo</button>
+
+<button onclick="perfilLGPD()">Perfil LGPD</button>
+<button onclick="perfilJuridico()">Perfil Jurídico</button>
+<button onclick="perfilFinanceiro()">Perfil Financeiro</button>
+
+<button onclick="enviar()">Processar PDFs</button>
+
+</div>
+
+<div class="progress">
+<div class="progress-bar" id="progressBar"></div>
+</div>
+
+<div class="status" id="status"></div>
+
+</div>
+
+<script>
+
+let dropzone=document.getElementById("dropzone")
+let input=document.getElementById("files")
+let fileinfo=document.getElementById("fileinfo")
+let progressBar=document.getElementById("progressBar")
+let status=document.getElementById("status")
+
+dropzone.onclick=()=>input.click()
+
+input.onchange=()=>{
+fileinfo.innerText=input.files.length+" arquivo(s)"
+}
+
+dropzone.addEventListener("dragover",e=>{
+e.preventDefault()
+dropzone.classList.add("dragover")
+})
+
+dropzone.addEventListener("dragleave",()=>{
+dropzone.classList.remove("dragover")
+})
+
+dropzone.addEventListener("drop",e=>{
+e.preventDefault()
+dropzone.classList.remove("dragover")
+input.files=e.dataTransfer.files
+fileinfo.innerText=input.files.length+" arquivo(s)"
+})
+
+function selecionarTudo(){
+document.querySelectorAll(".options input").forEach(i=>i.checked=true)
+}
+
+function limparTudo(){
+document.querySelectorAll(".options input").forEach(i=>i.checked=false)
+}
+
+function perfilLGPD(){
+
+limparTudo()
+
+marcar("cpf")
+marcar("telefone")
+marcar("email")
+marcar("endereco")
+marcar("coord")
+marcar("placa")
+marcar("cnpj")
+marcar("empresa")
+
+}
+
+function perfilJuridico(){
+
+limparTudo()
+
+marcar("cpf")
+marcar("cnpj")
+marcar("telefone")
+marcar("email")
+marcar("endereco")
+marcar("codigo")
+marcar("documento")
+marcar("empresa")
+
+}
+
+function perfilFinanceiro(){
+
+limparTudo()
+
+marcar("valor")
+marcar("cpf")
+marcar("cnpj")
+
+}
+
+function marcar(nome){
+
+let el=document.querySelector('[name="'+nome+'"]')
+
+if(el) el.checked=true
+
+}
+
+async function enviar(){
+
+let files=input.files
+
+if(files.length===0){
+alert("Selecione arquivos")
+return
+}
+
+let form=new FormData()
+
+for(let f of files){
+form.append("files",f)
+}
+
+document.querySelectorAll(".options input").forEach(opt=>{
+form.append(opt.name,opt.checked)
+})
+
+status.innerText="Enviando..."
+
+let r=await fetch("/processar",{method:"POST",body:form})
+let data=await r.json()
+
+progressBar.style.width="100%"
+status.innerText="Baixando resultado..."
+
+let download=await fetch(data.download)
+let blob=await download.blob()
+
+let url=window.URL.createObjectURL(blob)
+
+let a=document.createElement("a")
+a.href=url
+a.download="resultado.zip"
+a.click()
+
+setTimeout(()=>{
+
+input.value=""
+fileinfo.innerText="Nenhum arquivo selecionado"
+progressBar.style.width="0%"
+status.innerText=""
+
+},1500)
+
+}
+
+</script>
+
+</body>
+</html>
